@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["GEKZN86RYS.com.whizbang.app.Prezzy"],
+        "components": [
+          { "/": "/r/*", "comment": "Secret Santa reveal links open in the app" }
+        ]
+      }
+    ]
+  }
+}

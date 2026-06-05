@@ -1,0 +1,4 @@
+# Netlify / Cloudflare Pages SPA-style routing: every /r/<token> serves the
+# reveal page, which reads the token from the path. Serve the AASA verbatim.
+/.well-known/apple-app-site-association  /.well-known/apple-app-site-association  200
+/r/*    /index.html   200

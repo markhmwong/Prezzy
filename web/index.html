@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Your Secret Santa · Prezzy</title>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f2f2f7; color: #1c1c1e; padding: 24px;
+    }
+    @media (prefers-color-scheme: dark) { body { background: #000; color: #fff; } }
+    .card {
+      width: 100%; max-width: 420px; background: rgba(127,127,127,.08);
+      border-radius: 20px; padding: 28px; text-align: center;
+    }
+    .gift { font-size: 56px; }
+    h1 { font-size: 17px; font-weight: 600; color: #8e8e93; margin: 16px 0 4px; text-transform: uppercase; letter-spacing: .04em; }
+    .giftee { font-size: 34px; font-weight: 700; margin: 0 0 8px; }
+    .budget { color: #8e8e93; margin: 0 0 20px; }
+    ul { list-style: none; padding: 0; margin: 0; text-align: left; }
+    li { padding: 12px 14px; background: rgba(127,127,127,.1); border-radius: 12px; margin-bottom: 8px; }
+    li .title { font-weight: 600; }
+    li .note { color: #8e8e93; font-size: 15px; }
+    a.link { color: #0a84ff; text-decoration: none; font-size: 15px; }
+    .muted { color: #8e8e93; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div id="loading">Loading your match…</div>
+    <div id="error" class="hidden"><div class="gift">🎁</div><p>This link isn’t valid or has expired.</p></div>
+    <div id="result" class="hidden">
+      <div class="gift">🎁</div>
+      <h1>You’re buying for</h1>
+      <p class="giftee" id="giftee"></p>
+      <p class="budget" id="budget"></p>
+      <ul id="wishlist"></ul>
+    </div>
+  </main>
+
+  <script>
+    // FILL THESE IN after deploying the Edge Functions (the anon key is public/safe):
+    const SUPABASE_FUNCTIONS_URL = "https://YOUR_PROJECT_REF.functions.supabase.co";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+    function getToken() {
+      const fromQuery = new URLSearchParams(location.search).get("token");
+      if (fromQuery) return fromQuery;
+      const m = location.pathname.match(/\/r\/([^/]+)/); // /r/<token>
+      return m ? m[1] : null;
+    }
+
+    function show(id) {
+      for (const el of ["loading", "error", "result"]) {
+        document.getElementById(el).classList.toggle("hidden", el !== id);
+      }
+    }
+
+    async function load() {
+      const token = getToken();
+      if (!token) return show("error");
+      try {
+        const res = await fetch(`${SUPABASE_FUNCTIONS_URL}/reveal?token=${encodeURIComponent(token)}`, {
+          headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+        });
+        if (!res.ok) return show("error");
+        const data = await res.json();
+        document.getElementById("giftee").textContent = data.gifteeName;
+        if (data.budget != null) {
+          document.getElementById("budget").textContent =
+            "Budget: " + new Intl.NumberFormat(undefined, { style: "currency", currency: data.currency || "AUD" }).format(data.budget);
+        }
+        const list = document.getElementById("wishlist");
+        for (const item of data.gifteeWishlist || []) {
+          const li = document.createElement("li");
+          const title = document.createElement("div"); title.className = "title"; title.textContent = item.title;
+          li.appendChild(title);
+          if (item.note) { const n = document.createElement("div"); n.className = "note"; n.textContent = item.note; li.appendChild(n); }
+          if (item.url) { const a = document.createElement("a"); a.className = "link"; a.href = item.url; a.textContent = "View link"; a.target = "_blank"; a.rel = "noopener"; li.appendChild(a); }
+          list.appendChild(li);
+        }
+        show("result");
+      } catch {
+        show("error");
+      }
+    }
+    load();
+  </script>
+</body>
+</html>
